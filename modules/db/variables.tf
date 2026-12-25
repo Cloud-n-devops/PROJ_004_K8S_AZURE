@@ -11,3 +11,6 @@ variable "resource_group_name" {
 variable "location" {
   type = string
 }
+variable "random_db_password" {
+  type = string
+}

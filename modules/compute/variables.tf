@@ -24,5 +24,12 @@ variable "aks_node_count" {
 variable "log_analytics_workspace_id" {
   type = string
 }
+variable "aks_admin_group_object_id" {
+  type = string
+}
+variable "tenant_id" {
+  type = string
+}
+
 
 

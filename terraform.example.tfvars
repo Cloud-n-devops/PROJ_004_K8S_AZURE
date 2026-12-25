@@ -8,6 +8,7 @@ db_subnet_prefixes         = "10.0.2.0/24"
 appservice_subnet_prefixes = "10.0.3.0/24"
 pe_subnet_prefixes         = "10.0.4.0/24"
 waf_subnet_prefix          = "10.0.5.0/24"
+aks_admin_group_object_id  = "admingroup_object_id"
 
 laravel_credentials = {
   pat : {

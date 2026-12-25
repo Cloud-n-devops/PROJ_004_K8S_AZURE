@@ -1,3 +1,12 @@
+# Create admin group
+az login
+GROUP_ID=$(az ad group create --display-name aks-gradestar-admins \
+            --mail-nickname aks-gradestar-admins --query id -o tsv)
+az ad group member add --group aks-gradestar-admins \
+  --member-id $(az ad signed-in-user show --query id -o tsv)
+echo $GROUP_ID          # paste into terraform.tfvars below
+az ad group member list --group aks-gradestar-admins --query "[].userPrincipalName" -o tsv   # confirm you're in
+
 # See sensitive data
 terraform output -raw mysql_generated_password
 echo -n $(terraform output -raw mysql_generated_password) | base64
@@ -159,6 +168,37 @@ az aks start --resource-group rg-aks-laravel-prod --name gradestar-aks-cluster
 kubectl get pod -n default ingress-nginx-controller-f7fd76cbb-p6c8l -o jsonpath='{.spec.containers[0].ports}'
 
 
+
+
+# RBAC for AKS
+kubelogin --version || sudo az aks install-cli     # installs kubelogin (and kubectl) into /usr/local/bin
+
+#Replace old kubeconfig entry (it holds the previous admin certificate)
+az aks get-credentials -g rg-aks-laravel-prod -n gradestar-aks-cluster --overwrite-existing
+
+#Tell kubectl to use  az login session
+kubelogin convert-kubeconfig -l azurecli
+
+#Check who you are, then use kubectl as normal
+kubectl config current-context        # gradestar-aks-cluster
+kubectl auth whoami
+kubectl get pods -A
+
+
+# Dry-run:
+# Would cert-manager's existing pods pass "restricted"?  (expect: no warnings)
+kubectl label --dry-run=server --overwrite ns cert-manager pod-security.kubernetes.io/enforce=restricted
+
+# Would monitoring pass "baseline"?  (expect: warnings naming node-exporter — confirms why it's privileged)
+kubectl label --dry-run=server --overwrite ns monitoring pod-security.kubernetes.io/enforce=baseline
+
+# Preview the app against both levels (it's still in default, so test there)
+kubectl label --dry-run=server --overwrite ns default pod-security.kubernetes.io/enforce=baseline     # expect: no warnings
+kubectl label --dry-run=server --overwrite ns default pod-security.kubernetes.io/enforce=restricted   # expect: warnings listing what nginx/php must change
+
+
+
+
   # Create user:
   kubectl exec -it deployment/gradestar-app -c php -- php artisan tinker
   \App\Models\User::create([
@@ -171,4 +211,13 @@ kubectl get pod -n default ingress-nginx-controller-f7fd76cbb-p6c8l -o jsonpath=
 $user = \App\Models\User::where('email', 'kevohmwach@gmail.com')->first();
 $user->role = 3; // upgrading to Admin
 $user->save();
+
+
+#  check secrets committed  
+git log --all --oneline -- k8s/secrets.yml
+
+
+kubectl exec -it gradestar-app-c467966f7-mpfbv -c php -- sh
+# use sh, because slim/alpine PHP images often don't include bash
+kubectl exec -it deploy/gradestar-app -c php -- sh
 

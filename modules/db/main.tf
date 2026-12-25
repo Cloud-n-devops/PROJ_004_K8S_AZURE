@@ -1,9 +1,9 @@
 # Create a secure, random administrator password if you aren't hardcoding one
-resource "random_password" "mysql_admin_password" {
-  length           = 24
-  special          = true
-  override_special = "!#$%&*()-_=+[]{}<>:?"
-}
+# resource "random_password" "mysql_admin_password" {
+#   length           = 24
+#   special          = true
+#   override_special = "!#$%&*()-_=+[]{}<>:?"
+# }
 
 # The Production MySQL Flexible Server
 resource "azurerm_mysql_flexible_server" "mysql" {
@@ -11,7 +11,7 @@ resource "azurerm_mysql_flexible_server" "mysql" {
   resource_group_name    = var.resource_group_name
   location               = var.location
   administrator_login    = "gradestar_admin"
-  administrator_password = random_password.mysql_admin_password.result
+  administrator_password = var.random_db_password
   
   # The Standard Track Engine Version (Highly compatible with Laravel 10/11)
   version                = "8.0.21"

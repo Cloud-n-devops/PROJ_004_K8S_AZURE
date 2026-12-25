@@ -52,15 +52,18 @@ resource "azurerm_resource_group" "RG_aks_cluster" {
 }
 
 module "compute" {
-  source              = "./modules/compute"
-  resource_group_name = azurerm_resource_group.RG_aks_cluster.name
-  location            = azurerm_resource_group.RG_aks_cluster.location
-  project_name        = var.project_name
-  environment         = var.environment
-  aks_node_count      = var.aks_node_count
-  aks_vm_size         = var.aks_vm_size
-  resource_group_id   = azurerm_resource_group.RG_aks_cluster.id
+  source                     = "./modules/compute"
+  resource_group_name        = azurerm_resource_group.RG_aks_cluster.name
+  location                   = azurerm_resource_group.RG_aks_cluster.location
+  project_name               = var.project_name
+  environment                = var.environment
+  aks_node_count             = var.aks_node_count
+  aks_vm_size                = var.aks_vm_size
+  resource_group_id          = azurerm_resource_group.RG_aks_cluster.id
   log_analytics_workspace_id = module.observability.log_analytics_workspace_id
+  aks_admin_group_object_id  = var.aks_admin_group_object_id
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
+
 }
 module "db" {
   source              = "./modules/db"
@@ -68,20 +71,54 @@ module "db" {
   location            = azurerm_resource_group.RG_aks_cluster.location
   project_name        = var.project_name
   environment         = var.environment
+  random_db_password  = module.security.random_db_password
 }
 
 module "observability" {
-  source              = "./modules/observability"
-  resource_group_name = azurerm_resource_group.RG_aks_cluster.name
-  location            = azurerm_resource_group.RG_aks_cluster.location
-  project_name        = var.project_name
-  environment         = var.environment
-  subscription_id     = data.azurerm_client_config.current.subscription_id
-  aks_cluster_id      = module.compute.aks_cluster_id
-  resource_group_id   = azurerm_resource_group.RG_aks_cluster.id
-  principal_name      = var.principal_name
+  source                       = "./modules/observability"
+  resource_group_name          = azurerm_resource_group.RG_aks_cluster.name
+  location                     = azurerm_resource_group.RG_aks_cluster.location
+  project_name                 = var.project_name
+  environment                  = var.environment
+  subscription_id              = data.azurerm_client_config.current.subscription_id
+  aks_cluster_id               = module.compute.aks_cluster_id
+  resource_group_id            = azurerm_resource_group.RG_aks_cluster.id
+  principal_name               = var.principal_name
   log_analytics_daily_quota_gb = var.log_analytics_daily_quota_gb
 }
+
+module "security" {
+  source              = "./modules/security"
+  resource_group_name = azurerm_resource_group.RG_aks_cluster.name
+  location            = azurerm_resource_group.RG_aks_cluster.location
+  resource_group_id   = azurerm_resource_group.RG_aks_cluster.id
+  project_name        = var.project_name
+  # github_owner        = var.github_owner
+  # github_owner_id     = var.github_owner_id
+  # github_repo         = var.github_repo
+  # github_repo_id      = var.github_repo_id
+  environment = var.environment
+}
+
+module "identity" {
+  source                    = "./modules/identity"
+  resource_group_name       = azurerm_resource_group.RG_aks_cluster.name
+  location                  = azurerm_resource_group.RG_aks_cluster.location
+  # resource_group_id         = azurerm_resource_group.RG_aks_cluster.id
+  acr_id = module.compute.acr_id
+  project_name              = var.project_name
+  key_vault_id              = module.security.key_vault_id
+  aks_oidc_issuer_url       = module.compute.aks_oidc_issuer_url
+  aks_cluster_id            = module.compute.aks_cluster_id
+  aks_admin_group_object_id = var.aks_admin_group_object_id
+
+  github_owner    = var.github_owner
+  github_owner_id = var.github_owner_id
+  github_repo     = var.github_repo
+  github_repo_id  = var.github_repo_id
+  environment     = var.environment
+}
+
 
 # module "storage" {
 #   source              = "./modules/storage"

@@ -32,7 +32,7 @@ variable "principal_name" {
 
 variable "aks_node_count" {
   type        = number
-  default     = 2
+  default     = 1
   description = "Minimum number of nodes for the user workload pool"
 }
 
@@ -48,3 +48,13 @@ variable "storageAccName" {
 variable "log_analytics_daily_quota_gb" {
   type = number
 }
+
+variable "aks_admin_group_object_id" {
+  type        = string
+  description = "Object ID of the Entra group whose members are AKS cluster admins"
+}
+
+variable "github_owner" { type = string }    # "Cloud-n-devops"
+variable "github_owner_id" { type = string } # "318940994"
+variable "github_repo" { type = string }     # "MSI-health-app-docker"
+variable "github_repo_id" { type = string }  # "1248816429"

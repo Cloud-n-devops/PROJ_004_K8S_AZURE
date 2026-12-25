@@ -15,6 +15,13 @@ resource "azurerm_kubernetes_cluster" "aks" {
   dns_prefix          = "gradestar-k8s"
   kubernetes_version  = "1.34" # Uses a stable production-ready K8s version
 
+  oidc_issuer_enabled       = true
+  workload_identity_enabled = true
+
+  key_vault_secrets_provider {
+    secret_rotation_enabled = true   # pods pick up rotated secrets automatically
+  }
+
   # Default System Node Pool (Internal cluster mechanics only)
   default_node_pool {
     name       = "systempool"
@@ -39,6 +46,17 @@ resource "azurerm_kubernetes_cluster" "aks" {
   identity {
     type = "SystemAssigned"
   }
+  
+  # Entra ID authentication + Azure RBAC authorization for humans and CI.
+  # In-cluster ServiceAccounts (ingress-nginx, cert-manager) keep using native K8s RBAC.
+  azure_active_directory_role_based_access_control {
+    azure_rbac_enabled     = true
+    tenant_id              = var.tenant_id
+    admin_group_object_ids = [var.aks_admin_group_object_id]
+  }
+
+  # Leave false until Entra login is verified for you AND the pipeline.
+  local_account_disabled = false
 
   network_profile {
     network_plugin    = "azure" # Azure CNI for high-performance pod networking
